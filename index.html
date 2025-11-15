@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Étude du Mouvement de Rotation autour d'un Axe Fixe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            min-height: 800px;
+        }
+        
+        .animation-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            position: relative;
+        }
+        
+        .controls-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: white;
+            border: 2px solid #34495e;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .control-group h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .slider-container label {
+            min-width: 200px;
+            font-weight: bold;
+            color: #34495e;
+            font-size: 0.9em;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: #ddd;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        .value-display {
+            min-width: 80px;
+            text-align: center;
+            font-weight: bold;
+            color: #e74c3c;
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 0.9em;
+        }
+        
+        .fixed-value {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .start-btn { background: #27ae60; color: white; }
+        .start-btn:hover { background: #219a52; }
+        
+        .stop-btn { background: #e74c3c; color: white; }
+        .stop-btn:hover { background: #c0392b; }
+        
+        .reset-btn { background: #3498db; color: white; }
+        .reset-btn:hover { background: #2980b9; }
+        
+        .data-panel {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            padding: 3px 0;
+            border-bottom: 1px solid #34495e;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 15px;
+            background: #34495e;
+            color: white;
+            font-size: 0.9em;
+        }
+
+        .system-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #3498db;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            z-index: 10;
+        }
+
+        .distance-controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .sol {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 30px;
+            background: linear-gradient(to bottom, #8B4513, #654321);
+            border-top: 2px solid #5D4037;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Zineb LAZRAK</h1>
+            <h1>ÉTUDE DU MOUVEMENT DE ROTATION AUTOUR D'UN AXE FIXE</h1>
+            <div class="subtitle">Système tambour-masse avec fil enroulé - TP N°1</div>
+        </header>
+        
+        <div class="content">
+            <div class="animation-section">
+                <h2>Dispositif Expérimental</h2>
+                <div class="canvas-container">
+                    <canvas id="rotationCanvas"></canvas>
+                    <div class="sol"></div>
+                    <div class="system-info">
+                        <strong>ÉTAT DU SYSTÈME:</strong><br>
+                        Hauteur chute: <span id="currentHeight">0.00</span> m<br>
+                        Longueur fil déroulé: <span id="currentFil">0.00</span> m<br>
+                        Tours complets: <span id="currentTours">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-section">
+                <h2>Paramètres de l'Étude</h2>
+                
+                <div class="control-group">
+                    <h3>📏 Configuration Géométrique (cm)</h3>
+                    
+                    <div class="distance-controls">
+                        <div class="slider-container">
+                            <label for="distanceSlider">Distance d (cm):</label>
+                            <input type="range" id="distanceSlider" min="5" max="30" value="24.4" step="0.1">
+                            <span class="value-display" id="distanceValue">24.4 cm</span>
+                        </div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label for="rayonTambourSlider">Rayon tambour R (cm):</label>
+                        <input type="range" id="rayonTambourSlider" min="2" max="10" value="5" step="0.1">
+                        <span class="value-display" id="rayonTambourValue">5 cm</span>
+                    </div>
+
+                    <div class="slider-container">
+                        <label for="hauteurSlider">Hauteur chute (cm):</label>
+                        <input type="range" id="hauteurSlider" min="50" max="300" value="150" step="10">
+                        <span class="value-display" id="hauteurValue">150 cm</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>⚖️ Masse en Chute (grammes)</h3>
+                    
+                    <div class="slider-container">
+                        <label for="massChargeSlider">Masse m (g):</label>
+                        <input type="range" id="massChargeSlider" min="10" max="50" value="40" step="10">
+                        <span class="value-display" id="massChargeValue">40 g</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>🎮 Lancement Expérience</h3>
+                    <div class="buttons">
+                        <button class="start-btn" onclick="startExperiment()">▶ Démarrer</button>
+                        <button class="stop-btn" onclick="stopExperiment()">⏸ Pause</button>
+                        <button class="reset-btn" onclick="resetExperiment()">↺ Reset</button>
+                    </div>
+                </div>
+                
+                <div class="data-panel">
+                    <h3>📈 Mesures en Temps Réel</h3>
+                    <div class="data-row">
+                        <span>Temps écoulé:</span>
+                        <span id="timeValue">0.00 s</span>
+                    </div>
+                    <div class="data-row">
+                        <span>Vitesse angulaire ω:</span>
+                        <span id="velocityValue">0.000 rad/s</span>
+                    </div>
+                    <div class="data-row">
+                        <span>Accélération ang. α:</span>
+                        <span id="accelValue">0.000 rad/s²</span>
+                    </div>
+                    <div class="data-row">
+                        <span>Moment d'inertie I:</span>
+                        <span id="inertiaValue">0.000 kg·m²</span>
+                    </div>
+                    <div class="data-row">
+                        <span>Angle θ:</span>
+                        <span id="angleValue">0°</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Étude physique du mouvement de rotation autour d'un axe fixe - Système réel avec fil enroulé - TP N°1</p>
+        </footer>
+    </div>
+
+    <script>
+        // Variables globales
+        let canvas, ctx;
+        let animationId;
+        let isExperimentRunning = false;
+        let experimentStartTime = 0;
+        let totalFilDeroule = 0;
+        
+        // Paramètres du système réel (stockés en unités SI pour les calculs)
+        // MASSE M FIXE - NE CHANGE PAS
+        const MASSE_M_FIXE = 0.5;          // kg (500g) - FIXE
+        const MASSE_TAMBOUR_FIXE = 1.0;    // kg (1000g) - FIXE
+
+        let params = {
+            massM: MASSE_M_FIXE,          // FIXE
+            tambourMass: MASSE_TAMBOUR_FIXE, // FIXE
+            distance: 0.244,     // m (24.4 cm) - SEUL PARAMÈTRE VARIABLE POUR I₀
+            rayonTambour: 0.05,  // m (5 cm)
+            massCharge: 0.04,    // kg (40g)
+            hauteurChute: 1.5,   // m (150 cm)
+            angle: 0,
+            angularVelocity: 0,
+            time: 0,
+            hauteurActuelle: 0,
+            toursComplets: 0
+        };
+
+        // Constantes
+        const g = 9.81; // m/s²
+        
+        function init() {
+            canvas = document.getElementById('rotationCanvas');
+            ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            initSliders();
+            updateCalculations();
+            draw();
+        }
+        
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw();
+        }
+        
+        function initSliders() {
+            // Distance d (en cm) - SEUL PARAMÈTRE VARIABLE POUR I₀
+            document.getElementById('distanceSlider').addEventListener('input', function() {
+                const valueCm = parseFloat(this.value);
+                params.distance = valueCm / 100; // Conversion en m
+                document.getElementById('distanceValue').textContent = valueCm.toFixed(1) + ' cm';
+                updateCalculations();
+            });
+            
+            // Rayon tambour (en cm)
+            document.getElementById('rayonTambourSlider').addEventListener('input', function() {
+                const valueCm = parseFloat(this.value);
+                params.rayonTambour = valueCm / 100; // Conversion en m
+                document.getElementById('rayonTambourValue').textContent = valueCm.toFixed(1) + ' cm';
+                updateCalculations();
+            });
+            
+            // Masse charge (en grammes)
+            document.getElementById('massChargeSlider').addEventListener('input', function() {
+                const valueG = parseFloat(this.value);
+                params.massCharge = valueG / 1000; // Conversion en kg
+                document.getElementById('massChargeValue').textContent = valueG + ' g';
+                updateCalculations();
+            });
+
+            // Hauteur chute (en cm)
+            document.getElementById('hauteurSlider').addEventListener('input', function() {
+                const valueCm = parseFloat(this.value);
+                params.hauteurChute = valueCm / 100; // Conversion en m
+                document.getElementById('hauteurValue').textContent = valueCm + ' cm';
+                resetExperiment();
+            });
+        }
+        
+        function draw() {
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Dessiner le sol
+            drawSol();
+            
+            // Dessiner le support fixe
+            drawSupportFixe(centerX, centerY);
+            
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(params.angle);
+            
+            // Dessiner le système en rotation
+            drawSystemeRotation();
+            
+            ctx.restore();
+            
+            // Dessiner la masse en chute (toujours verticale)
+            drawMasseChute(centerX, centerY);
+            
+            // Dessiner les annotations
+            drawAnnotations(centerX, centerY);
+        }
+        
+        function drawSol() {
+            // Dessiner le sol en bas du conteneur
+            const container = canvas.parentElement;
+            const solHeight = 30;
+            const solY = canvas.height - solHeight;
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, solY, canvas.width, solHeight);
+            
+            // Texture du sol
+            ctx.fillStyle = '#654321';
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.fillRect(i, solY, 10, 5);
+            }
+        }
+        
+        function drawSupportFixe(centerX, centerY) {
+            // Support mural fixe
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(centerX - 300, centerY - 200, 600, 25);
+            
+            // Support du tambour fixe
+            ctx.fillStyle = '#95a5a6';
+            ctx.fillRect(centerX - 25, centerY - 200, 50, 200);
+            
+            // Axe de rotation FIXE (ne tourne pas)
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 8, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+        
+        function drawSystemeRotation() {
+            const scale = 200; // échelle pour l'affichage
+            const R_display = params.rayonTambour * scale;
+            const d_display = params.distance * scale;
+            
+            // Tambour (vue de face) - TOURNE
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 0, R_display, 0, 2 * Math.PI);
+            ctx.stroke();
+            
+            // Tige support des masses - TOURNE
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-d_display - 20, 0);
+            ctx.lineTo(d_display + 20, 0);
+            ctx.stroke();
+            
+            // Masse M gauche - TOURNE
+            drawMasseM(-d_display, 0, params.massM, '#e74c3c');
+            
+            // Masse M droite - TOURNE
+            drawMasseM(d_display, 0, params.massM, '#3498db');
+            
+            // Flèche pour distance d
+            ctx.strokeStyle = '#27ae60';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(0, -30);
+            ctx.lineTo(d_display, -30);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Texte distance d
+            ctx.fillStyle = '#27ae60';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`d = ${(params.distance * 100).toFixed(1)} cm`, d_display/2, -40);
+            
+            // Point d'attache du fil - TOURNE avec le tambour
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(R_display, 0, 5, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+        
+        function drawMasseM(x, y, mass, color) {
+            const size = 20; // Taille fixe puisque masse fixe
+            
+            // Masse cylindrique
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath();
+            ctx.arc(x, y, size/2, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Texte M
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('M', x, y);
+        }
+        
+        function drawMasseChute(centerX, centerY) {
+            const scale = 200;
+            const R_display = params.rayonTambour * scale;
+            
+            // Position du point d'attache (qui tourne)
+            const attachX = centerX + R_display * Math.cos(params.angle);
+            const attachY = centerY + R_display * Math.sin(params.angle);
+            
+            // Longueur du fil déroulé (en pixels)
+            const filLength = Math.min(params.hauteurActuelle * 100, canvas.height - attachY - 40); // échelle pour l'affichage
+            
+            // Fil (toujours vertical vers le bas)
+            ctx.strokeStyle = '#7f8c8d';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(attachX, attachY);
+            ctx.lineTo(attachX, attachY + filLength);
+            ctx.stroke();
+            
+            // Masse charge qui descend
+            const chargeSize = 20 + params.massCharge * 60;
+            const masseY = attachY + filLength;
+            
+            // Vérifier si la masse touche le sol
+            const solY = canvas.height - 30;
+            const masseHeight = Math.min(chargeSize, solY - masseY);
+            
+            if (masseHeight > 0) {
+                ctx.fillStyle = '#9b59b6';
+                ctx.fillRect(attachX - chargeSize/2, masseY, chargeSize, masseHeight);
+                
+                // Texte masse charge
+                ctx.fillStyle = '#2c3e50';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('m = ' + (params.massCharge * 1000) + 'g', attachX, masseY + chargeSize + 15);
+            }
+        }
+        
+        function drawAnnotations(centerX, centerY) {
+            ctx.fillStyle = '#2c3e50';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            
+            const infoX = centerX - 280;
+            const infoY = centerY + 120;
+            
+            ctx.fillText('TP N°1 - Rotation axe fixe:', infoX, infoY);
+            ctx.fillText(`• M = ${(params.massM * 1000)} g (FIXE)`, infoX, infoY + 20);
+            ctx.fillText(`• d = ${(params.distance * 100).toFixed(1)} cm (variable)`, infoX, infoY + 40);
+            ctx.fillText(`• m = ${(params.massCharge * 1000)} g en chute`, infoX, infoY + 60);
+            ctx.fillText(`• Hauteur: ${(params.hauteurChute * 100)} cm`, infoX, infoY + 80);
+        }
+        
+        function animate() {
+            if (!isExperimentRunning) return;
+            
+            const now = Date.now();
+            const deltaTime = (now - params.time) / 1000;
+            params.time = now;
+            
+            // Calcul de l'accélération angulaire
+            const I_tambour = 0.5 * params.tambourMass * Math.pow(params.rayonTambour, 2);
+            const I_masses = 2 * params.massM * Math.pow(params.distance, 2);
+            const I_total = I_tambour + I_masses;
+            
+            const alpha = (params.massCharge * g * params.rayonTambour) / 
+                         (I_total + params.massCharge * Math.pow(params.rayonTambour, 2));
+            
+            // Mise à jour de la vitesse et de l'angle
+            params.angularVelocity += alpha * deltaTime;
+            params.angle += params.angularVelocity * deltaTime;
+            
+            // Calcul de la hauteur de chute (fil qui se déroule)
+            params.hauteurActuelle = params.angle * params.rayonTambour;
+            totalFilDeroule = params.hauteurActuelle;
+            
+            // Compter les tours complets (sans limite)
+            params.toursComplets = Math.floor(params.angle / (2 * Math.PI));
+            
+            // Mise à jour de l'affichage
+            const tempsEcoule = (now - experimentStartTime) / 1000;
+            document.getElementById('timeValue').textContent = tempsEcoule.toFixed(2) + ' s';
+            document.getElementById('velocityValue').textContent = params.angularVelocity.toFixed(3) + ' rad/s';
+            document.getElementById('angleValue').textContent = (params.angle * 180/Math.PI).toFixed(1) + '°';
+            
+            document.getElementById('currentHeight').textContent = params.hauteurActuelle.toFixed(2);
+            document.getElementById('currentFil').textContent = totalFilDeroule.toFixed(2);
+            document.getElementById('currentTours').textContent = params.toursComplets;
+            
+            // Arrêter uniquement quand la masse touche le sol
+            if (params.hauteurActuelle >= params.hauteurChute) {
+                stopExperiment();
+                // Afficher un message
+                const infoDiv = document.querySelector('.system-info');
+                infoDiv.innerHTML += '<br><strong style="color: #e74c3c;">⏹️ Masse au sol!</strong>';
+            }
+            
+            draw();
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        function startExperiment() {
+            if (!isExperimentRunning) {
+                isExperimentRunning = true;
+                experimentStartTime = Date.now();
+                params.time = Date.now();
+                params.hauteurActuelle = 0;
+                totalFilDeroule = 0;
+                params.toursComplets = 0;
+                
+                // Réinitialiser l'info système
+                const infoDiv = document.querySelector('.system-info');
+                infoDiv.innerHTML = `<strong>ÉTAT DU SYSTÈME:</strong><br>
+                    Hauteur chute: <span id="currentHeight">0.00</span> m<br>
+                    Longueur fil déroulé: <span id="currentFil">0.00</span> m<br>
+                    Tours complets: <span id="currentTours">0</span>`;
+                
+                animate();
+            }
+        }
+        
+        function stopExperiment() {
+            isExperimentRunning = false;
+            if (animationId) cancelAnimationFrame(animationId);
+        }
+        
+        function resetExperiment() {
+            stopExperiment();
+            params.angle = 0;
+            params.angularVelocity = 0;
+            params.time = 0;
+            params.hauteurActuelle = 0;
+            totalFilDeroule = 0;
+            params.toursComplets = 0;
+            experimentStartTime = 0;
+            
+            document.getElementById('timeValue').textContent = '0.00 s';
+            document.getElementById('velocityValue').textContent = '0.000 rad/s';
+            document.getElementById('angleValue').textContent = '0°';
+            document.getElementById('currentHeight').textContent = '0.00';
+            document.getElementById('currentFil').textContent = '0.00';
+            document.getElementById('currentTours').textContent = '0';
+            
+            // Réinitialiser l'info système
+            const infoDiv = document.querySelector('.system-info');
+            infoDiv.innerHTML = `<strong>ÉTAT DU SYSTÈME:</strong><br>
+                Hauteur chute: <span id="currentHeight">0.00</span> m<br>
+                Longueur fil déroulé: <span id="currentFil">0.00</span> m<br>
+                Tours complets: <span id="currentTours">0</span>`;
+            
+            updateCalculations();
+            draw();
+        }
+        
+        window.onload = init;
+    </script>
+</body>
+</html>
